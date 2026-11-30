@@ -43,8 +43,11 @@ function draw(){
  for(let i=0;i<Math.ceil(L.w/280)+4;i++){let x=i*280+90;let base=li===1?330:390;g.globalAlpha=.34; if(li===1){px(x,base-90,10,90,'#b5a7ff');px(x-13,base-55,36,55,'#786eb0');px(x-6,base-105,22,16,'#c6baff');px(x-19,base-25,50,25,'#27294b')}else{px(x+10,base-58,9,58,'#302d42');px(x-4,base-77,36,25,'#263b4a');px(x,base-91,28,22,'#314e56');px(x+3,base-102,20,14,'#3d6264');px(x-10,base-17,48,17,'#253747')}g.globalAlpha=1;
  if(li===2){px(x+95,100+(i%4)*22,3,8,'#ffedae88');px(x+92,103+(i%4)*22,9,2,'#ffedae55')}
  }
- // level-ground tiling gives depth while avoiding foliage on floating ledges
- for(let i=0;i<24;i++){let x=camera-80+i*52;let seed=(i*17+li*23)%19;px(x,471,52,69,seed%3===0?'#101b2d':'#142238');px(x+2,474,48,2,'#d6f7bd26');px(x+7,485+seed,8,3,'#85d4b834');px(x+29,500+(seed%5)*5,11,2,'#b4c8dc18')}
+ // bottomless gaps: darkness and drifting motes below the playable floor
+ let pit=g.createLinearGradient(0,465,0,H);pit.addColorStop(0,'#10172d66');pit.addColorStop(.22,'#101126d9');pit.addColorStop(1,'#050711');g.fillStyle=pit;g.fillRect(camera,465,W,H-465);
+ for(let z=0;z<46;z++){let wx=((Math.floor(camera/75)*75+z*83-camera)%(W+90)+W+90)%(W+90)-35;let yy=485+(z*37)%52;g.globalAlpha=.18+Math.abs(Math.sin(t+z))*.25;px(wx,yy,2,2,z%3===0?'#71c9e8':'#a18fff')}g.globalAlpha=1;
+ // stable ground exists only over the low platforms; elsewhere the fall is fatal
+ for(const a of L.plats){if(a.y<465)continue;let left=Math.max(camera,a.x),right=Math.min(camera+W,a.x+a.w);for(let x=Math.floor(left/48)*48;x<right;x+=48){let seed=Math.abs(Math.floor(x/48)*17+li*23)%19;px(x,474,Math.min(46,right-x),2,'#d6f7bd38');px(x+7,485+seed,8,3,'#85d4b850');px(x+29,500+(seed%5)*5,11,2,'#b4c8dc24')}}
  // floating stepping-stone platforms: narrow ledges with visible air beneath
  for(const a of L.plats){if(a.x-camera>W+150||a.x+a.w-camera< -150)continue;let x=Math.round(a.x),y=Math.round(a.y),grounded=y>=465,depth=grounded?H-y+50:25;if(a.move){g.globalAlpha=.22;g.fillStyle='#70e4ff';g.fillRect(x-7,y-6,a.w+14,depth+12);g.globalAlpha=1}
  g.globalAlpha=.24;g.fillStyle='#050a16';g.fillRect(x+4,y+depth+5,a.w-8,7);g.globalAlpha=1;
@@ -54,7 +57,7 @@ function draw(){
  if(a.move){px(x+8,y-7,10,2,'#dcfbff');px(x+a.w-18,y-7,10,2,'#dcfbff')}
  }
  // ground decorations anchored only to the ground, spaced away from platforms
- for(let i=0;i<L.w/170;i++){let x=80+i*170;if(Math.abs(x-camera)>W+60)continue;let seed=(i*31+li*7)%5;if(seed<2){let ht=24+seed*9;px(x+8,470-ht,8,ht,'#453c46');px(x-3,470-ht-18,29,18,li===2?'#526254':'#31715e');px(x+2,470-ht-31,21,16,li===0?'#478d69':'#38596b');px(x+8,470-ht-38,10,8,'#78b88a');px(x+3,470-ht-21,6,5,'#a9e3ae66')}else{px(x+5,464,4,6,'#b9e9c5');px(x+10,458,4,10,'#7acb9a');px(x+16,462,4,8,'#bee5ff');px(x+21,456,3,12,'#76c8ad');if(seed===4){px(x+13,451,8,8,'#f5de84');px(x+16,454,2,2,'#fff5c4')}} }
+ for(let i=0;i<L.w/170;i++){let x=80+i*170;if(Math.abs(x-camera)>W+60||!L.plats.some(a=>a.y>=465&&x>=a.x+20&&x<=a.x+a.w-25))continue;let seed=(i*31+li*7)%5;if(seed<2){let ht=24+seed*9;px(x+8,470-ht,8,ht,'#453c46');px(x-3,470-ht-18,29,18,li===2?'#526254':'#31715e');px(x+2,470-ht-31,21,16,li===0?'#478d69':'#38596b');px(x+8,470-ht-38,10,8,'#78b88a');px(x+3,470-ht-21,6,5,'#a9e3ae66')}else{px(x+5,464,4,6,'#b9e9c5');px(x+10,458,4,10,'#7acb9a');px(x+16,462,4,8,'#bee5ff');px(x+21,456,3,12,'#76c8ad');if(seed===4){px(x+13,451,8,8,'#f5de84');px(x+16,454,2,2,'#fff5c4')}} }
  // spikes with dark sockets and bright cutting edges
  for(const q of L.spikes){let x=q.x,y=q.y;px(x-4,y+q.h-2,q.w+8,6,'#11172b');for(let sx=x;sx<x+q.w;sx+=12){px(sx+4,y,3,q.h-4,'#e8f6ff');px(sx+1,y+5,4,q.h-7,'#8ca4c2');px(sx,y+q.h-4,10,3,'#435572')}}
  // animated flame hazards drawn in stepped flame layers
